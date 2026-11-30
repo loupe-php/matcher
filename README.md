@@ -74,6 +74,14 @@ with this library. There are currently the following:
 Checkout the [separate docs on decomposition](./docs/decomposition.md) if you want to improve the existing locale configurations
 or add support for a new one!
 
+#### Dictionary licences
+
+The library's code is licensed under the MIT License. The packaged dictionaries are derived from third-party word lists
+and keep their own licences, given in a `LICENSE` file next to each `dictionary.gz`:
+
+- German, English and French: derived from [Wiktionary](https://www.wiktionary.org) via [kaikki.org](https://kaikki.org)
+  (Wiktextract), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+
 #### FastSet dictionary cache
 
 The packaged dictionaries are compressed. On their first use, FastSet creates optimized index files. By default those
