@@ -18,6 +18,7 @@ final class TokenizerTest extends TestCase
     #[TestWith(['de'])]
     #[TestWith(['en'])]
     #[TestWith(['fr'])]
+    #[TestWith(['nl'])]
     public function testDecomposition(string $locale): void
     {
         $tokenizer = Tokenizer::createFromPreconfiguredLocaleConfiguration(Locale::fromString($locale));
@@ -100,6 +101,22 @@ final class TokenizerTest extends TestCase
 
         $this->assertSame(
             ['autocollant', 'tirebouchon', 'tournevis', 'impermeable'],
+            $tokenizer->tokenize($text, false)->allTermsWithVariants(),
+        );
+    }
+
+    public function testDutchCompoundVariants(): void
+    {
+        $tokenizer = Tokenizer::createFromPreconfiguredLocaleConfiguration(Locale::fromString('nl'));
+        $text = 'Ziekenhuisbezoek pannenkoeken schakelen kinderen';
+
+        $this->assertSame(
+            ['ziekenhuisbezoek', 'bezoek', 'huis', 'huisbezoek', 'ziek', 'ziekenhuis', 'pannenkoeken', 'koek', 'pan', 'schakelen', 'kinderen'],
+            $tokenizer->tokenize($text)->allTermsWithVariants(),
+        );
+
+        $this->assertSame(
+            ['ziekenhuisbezoek', 'pannenkoeken', 'schakelen', 'kinderen'],
             $tokenizer->tokenize($text, false)->allTermsWithVariants(),
         );
     }
