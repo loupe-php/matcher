@@ -49,6 +49,9 @@ These builders are responsible for:
 
 > Currently, builders use data from **https://kaikki.org**, but this is **not a hard requirement**.  
 > Any high-quality lexical source can be used as long as the output format matches what the `Decompounder` expects.
+>
+> Whatever the source, check its licence before shipping a dictionary built from it, and put a `LICENSE` file next to the
+> `dictionary.gz` that names the source, its licence and what the builder changed. The README lists every dictionary's licence.
 
 ---
 

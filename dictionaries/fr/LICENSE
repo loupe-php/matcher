@@ -1,0 +1,30 @@
+French dictionary (dictionary.gz)
+=================================
+
+The file dictionary.gz in this directory is derived from the English Wiktionary
+(https://en.wiktionary.org), as extracted by Wiktextract and published by kaikki.org:
+
+    https://kaikki.org/dictionary/French/kaikki.org-dictionary-French.jsonl.gz
+
+It was built with build/Locale/FrenchBuilder.php, which filters the extracted
+entries (for example by part of speech and tags), normalizes the terms and
+keeps only the word list. Wiktionary's definitions and other content are not
+included.
+
+Source: Wiktionary contributors, https://www.wiktionary.org
+Extraction: Tatu Ylonen, "Wiktextract: Wiktionary as Machine-Readable
+Structured Data", Proceedings of the 13th Conference on Language Resources and
+Evaluation (LREC), pp. 1317-1325, Marseille, 20-25 June 2022.
+
+Wiktionary's text is available under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0), and
+additionally under the GNU Free Documentation License (GFDL). This derived
+file is made available under CC BY-SA 4.0:
+
+    https://creativecommons.org/licenses/by-sa/4.0/
+
+Wiktionary, the Wikimedia Foundation and kaikki.org do not endorse this
+project or this derived file.
+
+This licence covers only dictionary.gz in this directory. The rest of this
+library is licensed under the MIT License (see LICENSE in the root).
