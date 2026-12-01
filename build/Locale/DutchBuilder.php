@@ -7,8 +7,8 @@ namespace Loupe\Matcher\Build\Locale;
 use Loupe\Matcher\Build\DictionaryBuilder\AbstractFastSetDictionaryBuilder;
 use Loupe\Matcher\Locale;
 use Loupe\Matcher\Tokenizer\LocaleConfiguration\Dutch;
+use Loupe\Matcher\Tokenizer\LocaleConfiguration\Dutch\DutchPlurals;
 use Loupe\Matcher\Tokenizer\LocaleConfiguration\Dutch\DutchSpelling;
-use Loupe\Matcher\Tokenizer\LocaleConfiguration\Dutch\DutchVariantExpander;
 use Loupe\Matcher\Tokenizer\Normalizer\Normalizer;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\Filesystem\Filesystem;
@@ -21,7 +21,7 @@ use Symfony\Component\HttpClient\HttpClient;
  * OpenTaal has no part-of-speech or frequency data for its ~200k approved base words, but it ships
  * experimental lists with noun plurals, verb infinitives and adjectives. We use:
  *  - approved base words (lower case only, so proper names are skipped)
- *  - the plural list, to take plurals out again (the DutchVariantExpander accepts them at runtime)
+ *  - the plural list, to take plurals out again (DutchPlurals accepts them at runtime)
  *  - verb stems derived from the infinitives (loop-, zit-, oefen-, beweeg-), because Dutch builds many
  *    compounds from a verb stem (looprek, zithouding, oefenschema) and the list has no stems
  *  - the adjective list, to take out inflected adjectives (beste) and -s adjectives (stads)
@@ -68,6 +68,7 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
         'verst', // verst|uur
         'gesp', // the prefix ge- before sp: gesp|roken, gesp|rek
         'ging', // past tense of gaan: lig|ging, verlen|ging
+        'pels', // fur, rare: drup|pels
     ];
 
     public function getLocale(): Locale
@@ -84,11 +85,7 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
         $normalizer = new Normalizer();
         $exclude = array_flip(array_merge(Dutch::PARTICLES, self::SUFFIX_LIKE, self::DISALLOW_LIST));
 
-        // The approved base words still contain plurals (pannen, ruggen, boeken). We take those out: the
-        // DutchVariantExpander accepts them at runtime as "singular + en/s", and the decompounder can then tell
-        // a real word ending in -en (regen|jas) from a plural (pannen|koek -> pan).
-        // A plural is only removed when the expander can map it back to a listed singular; homographs like
-        // kussen (plural of the short "kus", but also "cushion") stay.
+        // The approved base words still contain plurals (pannen, ruggen, boeken); removePlurals() takes them out.
         $plurals = [];
 
         foreach ($this->readLines($files['plurals']) as $word) {
@@ -133,18 +130,6 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
             $terms[$term] = true;
         }
 
-        $expander = new DutchVariantExpander();
-
-        foreach ($plurals as $plural) {
-            foreach ($expander->expand($plural) as $singular) {
-                if ($singular !== $plural && (isset($terms[$singular]) || isset(Dutch::ALLOW_LIST[$singular]))) {
-                    unset($terms[$plural]);
-
-                    break;
-                }
-            }
-        }
-
         foreach (array_keys($terms) as $term) {
             $term = (string) $term;
 
@@ -164,10 +149,41 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
         }
 
         $terms = $this->removeRareShortTerms($io, $terms);
+        $terms = $this->removePlurals($terms, $plurals);
 
         $io->info(\sprintf('%d Dutch terms collected.', \count($terms)));
 
         return array_keys($terms);
+    }
+
+    /**
+     * Takes the plurals out of the word list (pannen, ruggen, boeken): DutchPlurals accepts them at runtime as
+     * "singular + en/s", and the decompounder can then tell a real word ending in -en (regen|jas) from a plural
+     * (pannen|koek -> pan). This runs after every other filter, so a plural is only removed when its singular
+     * is still in the final dictionary (or the allow list); homographs like kussen (plural of the short "kus",
+     * but also "cushion") stay. Only the plural rules are used, not the agent noun heuristic.
+     *
+     * @param array<string, true> $terms
+     * @param list<string>        $plurals
+     *
+     * @return array<string, true>
+     */
+    private function removePlurals(array $terms, array $plurals): array
+    {
+        $singularExists = static fn (string $singular): bool => isset($terms[$singular]) || isset(Dutch::ALLOW_LIST[$singular]);
+        $remove = [];
+
+        foreach ($plurals as $plural) {
+            foreach (DutchPlurals::singulars($plural) as $singular) {
+                if ($singular !== $plural && $singularExists($singular)) {
+                    $remove[$plural] = true;
+
+                    break;
+                }
+            }
+        }
+
+        return array_diff_key($terms, $remove);
     }
 
     /**

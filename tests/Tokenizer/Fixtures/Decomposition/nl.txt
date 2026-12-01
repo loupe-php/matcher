@@ -100,6 +100,7 @@ zithouding,zit,houding
 slaaphouding,slaap,houding
 slaapproblemen,slaap,probleem
 pijnstiller,pijn,stiller
+boekhouder,boek,houder
 pijnbestrijding,pijn,bestrijding
 pijnscore,pijn,score
 pijndagboek,pijn,dagboek,dag,boek
@@ -160,6 +161,7 @@ kruisband,kruis,band
 medicijngebruik,medicijn,gebruik
 ogendruppels,oog,druppels
 kinderarts,kind,arts
+eierdop,ei,dop
 # Linking elements (tussen-s, -e-, -en-, spelling changes)
 verzekeringsmaatschappij,verzekering,maatschappij
 slagersmes,slager,mes

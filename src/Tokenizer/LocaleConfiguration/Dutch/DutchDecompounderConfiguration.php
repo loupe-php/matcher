@@ -35,11 +35,6 @@ class DutchDecompounderConfiguration extends DefaultConfiguration
      */
     private const SUFFIXOID_HEADS = ['rijk', 'vol', 'vrij', 'waardig', 'vormig', 'zuchtig', 'bestendig', 'gevoelig'];
 
-    /**
-     * @var array<string, bool>
-     */
-    private array $lemmaCache = [];
-
     public function __construct(
         private readonly TermPool $termPool,
         private readonly TermValidatorInterface $lemmaValidator,
@@ -143,6 +138,6 @@ class DutchDecompounderConfiguration extends DefaultConfiguration
 
     private function isLemma(string $term): bool
     {
-        return $this->lemmaCache[$term] ??= $this->lemmaValidator->isValid($term);
+        return $this->lemmaValidator->isValid($term);
     }
 }
