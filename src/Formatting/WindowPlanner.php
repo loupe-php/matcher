@@ -77,7 +77,6 @@ class WindowPlanner
         }
 
         $bestScore = null;
-        $bestCentering = 0;
         $bestStart = 0;
 
         foreach ($candidateStarts as $rawStart) {
@@ -85,10 +84,8 @@ class WindowPlanner
             $end = $start + $windowLength;
             $window = new Span($start, $end);
             $score = $this->scoreWindow($window, $matchSpans);
-            $centering = $this->centeringScore($window, $matchSpans);
-            if (null === $bestScore || $score > $bestScore || ($score === $bestScore && $centering > $bestCentering)) {
+            if (null === $bestScore || $score > $bestScore) {
                 $bestScore = $score;
-                $bestCentering = $centering;
                 $bestStart = $start;
             }
         }
@@ -111,41 +108,57 @@ class WindowPlanner
     }
 
     /**
-     * @param array<MatchSpan> $matchSpans
+     * @return list<int>|null
      */
-    private function centeringScore(Span $window, array $matchSpans): int
+    private function cropBoundaries(string $text): array|null
     {
-        $firstMatch = null;
-        $lastMatch = null;
-
-        foreach ($matchSpans as $matchSpan) {
-            if (
-                $matchSpan->getStartPosition() < $window->getStartPosition()
-                || $matchSpan->getEndPosition() > $window->getEndPosition()
-            ) {
-                continue;
-            }
-            if (null === $firstMatch || $matchSpan->getStartPosition() < $firstMatch) {
-                $firstMatch = $matchSpan->getStartPosition();
-            }
-            if (null === $lastMatch || $matchSpan->getEndPosition() > $lastMatch) {
-                $lastMatch = $matchSpan->getEndPosition();
-            }
+        $segments = preg_split('~['.implode('', self::CROP_BOUNDARY_CHARS).']~u', $text);
+        if (false === $segments) {
+            return null;
         }
 
-        if (null === $firstMatch) {
-            return 0;
+        // Every segment before the last is followed by one boundary character.
+        array_pop($segments);
+
+        $positions = [];
+        $offset = 0;
+
+        foreach ($segments as $segment) {
+            $offset += mb_strlen($segment, 'UTF-8');
+            $positions[] = $offset++;
         }
 
-        $leftPad = $firstMatch - $window->getStartPosition();
-        $rightPad = $window->getEndPosition() - $lastMatch;
-
-        return min($leftPad, $rightPad);
+        return $positions;
     }
 
-    private function closestCropBoundary(string $text, int $position, bool $forward): int
+    /**
+     * @param list<int> $boundaries
+     */
+    private function closestCropBoundary(array $boundaries, int $position, int $textLength, bool $forward): int
     {
-        $textLength = mb_strlen($text, 'UTF-8');
+        $limit = $forward ? $position : $position + 1;
+        $low = 0;
+        $high = \count($boundaries);
+
+        while ($low < $high) {
+            $middle = intdiv($low + $high, 2);
+
+            if ($boundaries[$middle] < $limit) {
+                $low = $middle + 1;
+            } else {
+                $high = $middle;
+            }
+        }
+
+        if ($forward) {
+            return $boundaries[$low] ?? $textLength;
+        }
+
+        return isset($boundaries[$low - 1]) ? $boundaries[$low - 1] + 1 : 0;
+    }
+
+    private function closestCropBoundaryInText(string $text, int $position, int $textLength, bool $forward): int
+    {
         $boundaries = [];
 
         foreach (self::CROP_BOUNDARY_CHARS as $char) {
@@ -197,6 +210,7 @@ class WindowPlanner
             $positions[] = $span->getStartPosition();
         }
 
+        $boundaries = $this->cropBoundaries($text);
         $seen = [];
         $windows = [];
 
@@ -205,10 +219,14 @@ class WindowPlanner
             $end = min($textLength, $start + $windowLength);
 
             if ($start > 0) {
-                $start = $this->closestCropBoundary($text, $start, false);
+                $start = null === $boundaries
+                    ? $this->closestCropBoundaryInText($text, $start, $textLength, false)
+                    : $this->closestCropBoundary($boundaries, $start, $textLength, false);
             }
             if ($end < $textLength) {
-                $end = $this->closestCropBoundary($text, $end, true);
+                $end = null === $boundaries
+                    ? $this->closestCropBoundaryInText($text, $end, $textLength, true)
+                    : $this->closestCropBoundary($boundaries, $end, $textLength, true);
             }
 
             if ($start >= $end) {
@@ -230,16 +248,18 @@ class WindowPlanner
 
     /**
      * Score a candidate window against the match spans.
-     * Larger tuple = better window: [distinct query terms, total matched tokens, -length].
+     * Larger tuple = better window: [distinct query terms, total matched tokens, -length, centering].
      *
      * @param array<MatchSpan> $matchSpans
      *
-     * @return array{int, int, int}
+     * @return array{int, int, int, int}
      */
     private function scoreWindow(Span $window, array $matchSpans): array
     {
         $distinct = [];
         $total = 0;
+        $firstMatch = null;
+        $lastMatch = null;
 
         foreach ($matchSpans as $matchSpan) {
             if (
@@ -249,13 +269,24 @@ class WindowPlanner
                 continue;
             }
 
+            if (null === $firstMatch || $matchSpan->getStartPosition() < $firstMatch) {
+                $firstMatch = $matchSpan->getStartPosition();
+            }
+            if (null === $lastMatch || $matchSpan->getEndPosition() > $lastMatch) {
+                $lastMatch = $matchSpan->getEndPosition();
+            }
+
             foreach ($matchSpan->getTerms() as $term) {
                 $distinct[$term] = true;
                 ++$total;
             }
         }
 
-        return [\count($distinct), $total, -$window->getLength()];
+        $centering = null === $firstMatch
+            ? 0
+            : min($firstMatch - $window->getStartPosition(), $window->getEndPosition() - $lastMatch);
+
+        return [\count($distinct), $total, -$window->getLength(), $centering];
     }
 
     /**
@@ -273,13 +304,9 @@ class WindowPlanner
         $scored = [];
 
         foreach ($candidates as $window) {
-            $score = $this->scoreWindow($window, $matchSpans);
-            $centering = $this->centeringScore($window, $matchSpans);
-
             $scored[] = [
                 'window' => $window,
-                'score' => $score,
-                'centering' => $centering,
+                'score' => $prioritizeMatches ? $this->scoreWindow($window, $matchSpans) : [],
             ];
         }
 
@@ -289,11 +316,6 @@ class WindowPlanner
                 $scored,
                 static function ($a, $b) {
                     $cmp = $b['score'] <=> $a['score'];
-                    if (0 !== $cmp) {
-                        return $cmp;
-                    }
-
-                    $cmp = $b['centering'] <=> $a['centering'];
                     if (0 !== $cmp) {
                         return $cmp;
                     }

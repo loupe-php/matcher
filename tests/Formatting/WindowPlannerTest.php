@@ -97,6 +97,18 @@ final class WindowPlannerTest extends TestCase
         $this->assertCount(3, $windows);
     }
 
+    public function testCroppingKeepsCharacterOffsetsAcrossSeparators(): void
+    {
+        $text = "À gauche,ancre\tmétéo\nmontagne après.";
+        $spans = [new MatchSpan(9, 14, ['ancre']), new MatchSpan(21, 29, ['montagne'])];
+        $windows = (new WindowPlanner())->planCropWindows($text, $spans, cropLength: 10);
+
+        $this->assertSame(
+            [[2, 20], [21, 36]],
+            array_map(static fn (Span $span): array => [$span->getStartPosition(), $span->getEndPosition()], $windows),
+        );
+    }
+
     public function testSelectedWindowsNeverOverlap(): void
     {
         // Dense matches where many candidate windows overlap — selection must be non-overlapping.
