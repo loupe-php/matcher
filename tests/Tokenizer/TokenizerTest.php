@@ -108,15 +108,15 @@ final class TokenizerTest extends TestCase
     public function testDutchCompoundVariants(): void
     {
         $tokenizer = Tokenizer::createFromPreconfiguredLocaleConfiguration(Locale::fromString('nl'));
-        $text = 'Ziekenhuisbezoek pannenkoeken schakelen kinderen';
+        $text = 'Ziekenhuisbezoek pannenkoeken schakelen kinderen thuiskomen';
 
         $this->assertSame(
-            ['ziekenhuisbezoek', 'bezoek', 'huis', 'huisbezoek', 'ziek', 'ziekenhuis', 'pannenkoeken', 'koek', 'pan', 'schakelen', 'kinderen'],
+            ['ziekenhuisbezoek', 'bezoek', 'huis', 'huisbezoek', 'ziek', 'ziekenhuis', 'pannenkoeken', 'koek', 'pan', 'schakelen', 'kinderen', 'thuiskomen', 'komen', 'thuis'],
             $tokenizer->tokenize($text)->allTermsWithVariants(),
         );
 
         $this->assertSame(
-            ['ziekenhuisbezoek', 'pannenkoeken', 'schakelen', 'kinderen'],
+            ['ziekenhuisbezoek', 'pannenkoeken', 'schakelen', 'kinderen', 'thuiskomen'],
             $tokenizer->tokenize($text, false)->allTermsWithVariants(),
         );
     }

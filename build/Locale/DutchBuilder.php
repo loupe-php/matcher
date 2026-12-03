@@ -163,6 +163,9 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
      * is still in the final dictionary (or the allow list); homographs like kussen (plural of the short "kus",
      * but also "cushion") stay. Only the plural rules are used, not the agent noun heuristic.
      *
+     * A singular can itself be a plural (keten, plural of keet), so a plural is only removed when one of its
+     * singulars survives the whole pass: keten goes, ketenen stays.
+     *
      * @param array<string, true> $terms
      * @param list<string>        $plurals
      *
@@ -170,20 +173,34 @@ class DutchBuilder extends AbstractFastSetDictionaryBuilder
      */
     private function removePlurals(array $terms, array $plurals): array
     {
-        $singularExists = static fn (string $singular): bool => isset($terms[$singular]) || isset(Dutch::ALLOW_LIST[$singular]);
-        $remove = [];
+        // plural => its singulars that are in the word list
+        $candidates = [];
 
         foreach ($plurals as $plural) {
-            foreach (DutchPlurals::singulars($plural) as $singular) {
-                if ($singular !== $plural && $singularExists($singular)) {
-                    $remove[$plural] = true;
+            $singulars = array_filter(
+                DutchPlurals::singulars($plural),
+                static fn (string $singular): bool => $singular !== $plural && (isset($terms[$singular]) || isset(Dutch::ALLOW_LIST[$singular])),
+            );
 
-                    break;
-                }
+            if ([] !== $singulars) {
+                $candidates[$plural] = $singulars;
             }
         }
 
-        return array_diff_key($terms, $remove);
+        // Keep plurals whose singulars would all be removed as well, until nothing changes
+        do {
+            $changed = false;
+
+            foreach ($candidates as $plural => $singulars) {
+                if ([] === array_filter($singulars, static fn (string $singular): bool => !isset($candidates[$singular]))) {
+                    unset($candidates[$plural]);
+
+                    $changed = true;
+                }
+            }
+        } while ($changed);
+
+        return array_diff_key($terms, $candidates);
     }
 
     /**

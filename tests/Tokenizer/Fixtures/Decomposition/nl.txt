@@ -162,6 +162,7 @@ medicijngebruik,medicijn,gebruik
 ogendruppels,oog,druppels
 kinderarts,kind,arts
 eierdop,ei,dop
+thuiskomen,thuis,komen
 # Linking elements (tussen-s, -e-, -en-, spelling changes)
 verzekeringsmaatschappij,verzekering,maatschappij
 slagersmes,slager,mes

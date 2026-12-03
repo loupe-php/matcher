@@ -121,7 +121,9 @@ class Dutch extends AbstractPreconfiguredLocale
     /**
      * An inflected form of a listed word (schakelen, kinderen, aandachtspunten) is decomposed through that
      * word, so the inflection is not mistaken for a second word (scha|kelen, kin|deren). If the listed word
-     * does not split (schakel, kind), nothing is split.
+     * does not split (schakel, kind), nothing is split. When the word splits into listed words only, that
+     * split is kept: thuiskomen gives thuis + komen rather than thuis + koom through the verb stem, while
+     * pijnklachten still gives pijn + klacht (klachten is only accepted as a plural).
      *
      * The agent noun heuristic (boekhouder -> boekhoud) is only tried on the whole word when the word itself
      * does not split, so boekhouder gives boek + houder rather than boek + houd.
@@ -131,6 +133,14 @@ class Dutch extends AbstractPreconfiguredLocale
         $term = $token->getTerm();
 
         $variants = $this->decompoundThroughBase(DutchPlurals::singulars($term));
+
+        if (null !== $variants && [] !== $variants) {
+            $enhanced = parent::enhanceToken($token);
+
+            if ($enhanced !== $token && $this->allListed($enhanced->getVariants())) {
+                return $enhanced;
+            }
+        }
 
         if (null === $variants) {
             $enhanced = parent::enhanceToken($token);
@@ -174,6 +184,20 @@ class Dutch extends AbstractPreconfiguredLocale
         }
 
         return null;
+    }
+
+    /**
+     * @param array<string> $terms
+     */
+    private function allListed(array $terms): bool
+    {
+        foreach ($terms as $term) {
+            if (!$this->getLemmaValidator()->isValid($term)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function getLemmaValidator(): TermValidatorInterface
