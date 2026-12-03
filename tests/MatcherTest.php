@@ -10,6 +10,7 @@ use Loupe\Matcher\Tokenizer\MatchSpan;
 use Loupe\Matcher\Tokenizer\Token;
 use Loupe\Matcher\Tokenizer\TokenCollection;
 use Loupe\Matcher\Tokenizer\Tokenizer;
+use Loupe\Matcher\Tokenizer\TokenizerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -173,6 +174,32 @@ final class MatcherTest extends TestCase
 
         $calculated = $matcher->calculateMatchSpans($text, 'straße', $matcher->calculateMatches($text, 'straße'));
         $this->assertSame([[0, 6, ['strasse']], [11, 17, ['strasse']]], $this->spanTuples($calculated));
+    }
+
+    public function testCalculateMatchSpansUsesPositionsWithoutGeneratingVariants(): void
+    {
+        $simpleTokenizer = new Tokenizer();
+
+        $tokenizer = $this->createMock(TokenizerInterface::class);
+        $tokenizer
+            ->expects($this->exactly(2))
+            ->method('tokenize')
+            ->willReturnCallback(
+                static function (string $text, bool $withVariants = true) use ($simpleTokenizer): TokenCollection {
+                    self::assertFalse($withVariants);
+
+                    return $simpleTokenizer->tokenize($text);
+                },
+            )
+        ;
+
+        $spans = (new Matcher($tokenizer))->calculateMatchSpans(
+            'Eine Straße',
+            'straße',
+            new TokenCollection([self::createToken('strasse', 5)]),
+        );
+
+        $this->assertSame([[5, 11, ['strasse']]], $this->spanTuples($spans));
     }
 
     public function testCalculateMatchSpansMergesAdjacentTokens(): void

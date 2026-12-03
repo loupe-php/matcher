@@ -52,8 +52,8 @@ class Matcher
      */
     public function calculateMatchSpans(TokenCollection|string $text, TokenCollection|string $query, TokenCollection $matches): array
     {
-        $textTokens = $text instanceof TokenCollection ? $text : $this->tokenizer->tokenize($text);
-        $queryTokens = $query instanceof TokenCollection ? $query : $this->tokenizer->tokenize($query);
+        $textTokens = $text instanceof TokenCollection ? $text : $this->tokenizer->tokenize($text, false);
+        $queryTokens = $query instanceof TokenCollection ? $query : $this->tokenizer->tokenize($query, false);
         $matchIndex = $this->indexMatchesByTermAndPosition($matches);
 
         $spans = [];
