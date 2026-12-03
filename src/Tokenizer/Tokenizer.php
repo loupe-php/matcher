@@ -6,6 +6,7 @@ namespace Loupe\Matcher\Tokenizer;
 
 use Loupe\Matcher\Locale;
 use Loupe\Matcher\Tokenizer\Decompounder\ResultCacheConfiguration;
+use Loupe\Matcher\Tokenizer\LocaleConfiguration\Dutch;
 use Loupe\Matcher\Tokenizer\LocaleConfiguration\English;
 use Loupe\Matcher\Tokenizer\LocaleConfiguration\French;
 use Loupe\Matcher\Tokenizer\LocaleConfiguration\German;
@@ -40,6 +41,7 @@ class Tokenizer implements TokenizerInterface
             'de' => new German(fastSetCacheDirectory: $fastSetCacheDirectory, resultCacheConfiguration: $resultCacheConfiguration),
             'en' => new English(fastSetCacheDirectory: $fastSetCacheDirectory, resultCacheConfiguration: $resultCacheConfiguration),
             'fr' => new French(fastSetCacheDirectory: $fastSetCacheDirectory, resultCacheConfiguration: $resultCacheConfiguration),
+            'nl' => new Dutch(fastSetCacheDirectory: $fastSetCacheDirectory, resultCacheConfiguration: $resultCacheConfiguration),
             default => null,
         };
     }

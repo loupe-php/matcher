@@ -70,6 +70,7 @@ with this library. There are currently the following:
 - English: Handles decomposition (`toothbrush` -> `tooth`, `brush`)
 - German: Handles normalization of German umlauts as well as `ß` and also decomposition (`Zeitungspapier` -> `zeitung`, `papier`)
 - French: Handles elisions (`l’acompte`, `l'acompte` -> `acompte`; `jusqu’à` -> `a`) and decomposes compounds with a dictionary generated from Kaikki’s French Wiktionary data (`tirebouchon` -> `tire`, `bouchon`)
+- Dutch: Decomposes compounds with linking elements (`verzekeringsmaatschappij` -> `verzekering`, `maatschappij`; `pannenkoek` -> `pan`, `koek`) with a dictionary generated from the [OpenTaal](https://github.com/OpenTaal/opentaal-wordlist) word list
 
 Checkout the [separate docs on decomposition](./docs/decomposition.md) if you want to improve the existing locale configurations
 or add support for a new one!
@@ -81,6 +82,8 @@ and keep their own licences, given in a `LICENSE` file next to each `dictionary.
 
 - German, English and French: derived from [Wiktionary](https://www.wiktionary.org) via [kaikki.org](https://kaikki.org)
   (Wiktextract), licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- Dutch: derived from the [OpenTaal](https://github.com/OpenTaal/opentaal-wordlist) word list, licensed under the
+  [Revised BSD License](https://opensource.org/license/bsd-3-clause) (3-clause)
 
 #### FastSet dictionary cache
 

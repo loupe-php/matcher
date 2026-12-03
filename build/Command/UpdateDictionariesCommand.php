@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Loupe\Matcher\Build\Command;
 
+use Loupe\Matcher\Build\Locale\DutchBuilder;
 use Loupe\Matcher\Build\Locale\EnglishBuilder;
 use Loupe\Matcher\Build\Locale\FrenchBuilder;
 use Loupe\Matcher\Build\Locale\GermanBuilder;
@@ -23,6 +24,7 @@ class UpdateDictionariesCommand
             new GermanBuilder(),
             new EnglishBuilder(),
             new FrenchBuilder(),
+            new DutchBuilder(),
         ];
 
         foreach ($builders as $builder) {
