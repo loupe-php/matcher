@@ -16,6 +16,7 @@ use Loupe\Matcher\Tokenizer\Decompounder\TermValidator\TermValidatorInterface;
 use Loupe\Matcher\Tokenizer\Normalizer\Normalizer;
 use Loupe\Matcher\Tokenizer\Normalizer\NormalizerInterface;
 use Loupe\Matcher\Tokenizer\Token;
+use Toflar\FastSet\CacheDirectory;
 
 abstract class AbstractPreconfiguredLocale implements LocaleConfigurationInterface
 {
@@ -59,9 +60,14 @@ abstract class AbstractPreconfiguredLocale implements LocaleConfigurationInterfa
     {
         $locale = $this->getLocale()->toString();
         $dictionaryDirectory = __DIR__.'/../../../dictionaries/'.$locale;
-        $cacheDirectory = $this->fastSetCacheDirectory ? $this->fastSetCacheDirectory.'/'.$locale : null;
+        $cacheDirectory = $this->fastSetCacheDirectory ? $this->fastSetCacheDirectory.'/'.$locale : $dictionaryDirectory;
 
-        return new FastSetDictionary($dictionaryDirectory, $cacheDirectory);
+        $checksums = require __DIR__.'/../../../dictionaries/checksums.php';
+
+        return new FastSetDictionary($dictionaryDirectory, [
+            new CacheDirectory(sys_get_temp_dir(), $checksums[$locale], 'sha256'),
+            new CacheDirectory($cacheDirectory),
+        ]);
     }
 
     protected function getTermPool(TermValidatorInterface $termValidator): TermPool

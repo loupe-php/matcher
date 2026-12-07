@@ -87,9 +87,10 @@ and keep their own licences, given in a `LICENSE` file next to each `dictionary.
 
 #### FastSet dictionary cache
 
-The packaged dictionaries are compressed. On their first use, FastSet creates optimized index files. By default those
-files are written next to the packaged dictionary, which is usually inside `vendor/`. Pass a writable cache directory
-when creating a preconfigured locale to store them elsewhere:
+Preconfigured locales reuse compiled dictionaries across indexes through the system temporary directory.
+Matcher supplies the packaged SHA-256 checksum so FastSet can verify a shared entry before using it.
+FastSet checks both the shared cache and a local fallback for a warm entry before compiling.
+The fallback defaults to the packaged dictionary directory. You can supply an application-controlled directory instead.
 
 ```php
 $tokenizer = Tokenizer::createFromPreconfiguredLocaleConfiguration(
@@ -98,9 +99,10 @@ $tokenizer = Tokenizer::createFromPreconfiguredLocaleConfiguration(
 );
 ```
 
-The locale is appended to the supplied directory, so German files in this example are stored in
-`/var/cache/my-app/loupe-matcher/de`. Locale-specific directories are created automatically. You can also pass the same
-value as the `$fastSetCacheDirectory` second argument to `new English()` or `new German()`.
+In this example, the German fallback is created under `/var/cache/my-app/loupe-matcher/de` only when needed.
+You can also pass the same path as the `$fastSetCacheDirectory` argument to a preconfigured locale.
+If you construct a `FastSetDictionary` directly, pass an ordered list of `Toflar\FastSet\CacheDirectory`
+objects as its second argument. Supply a checksum for any directory writable by other users.
 
 #### Decomposition result cache
 

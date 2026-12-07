@@ -9,4 +9,5 @@
 !/dictionaries/*/
 /dictionaries/*/*
 !/dictionaries/*/dictionary.gz
+!/dictionaries/checksums.php
 !/dictionaries/*/LICENSE
