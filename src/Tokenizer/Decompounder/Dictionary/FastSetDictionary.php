@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Loupe\Matcher\Tokenizer\Decompounder\Dictionary;
 
+use Toflar\FastSet\CacheDirectory;
 use Toflar\FastSet\FastSet;
 
 class FastSetDictionary implements DictionaryInterface
@@ -12,35 +13,18 @@ class FastSetDictionary implements DictionaryInterface
 
     private readonly FastSet $fastSet;
 
-    public function __construct(string $dictionaryDirectory, string|null $cacheDirectory = null)
+    /**
+     * @param list<CacheDirectory> $cacheDirectories
+     */
+    public function __construct(string $dictionaryDirectory, array $cacheDirectories)
     {
-        $cacheDirectory ??= $dictionaryDirectory;
-        $this->createCacheDirectory($cacheDirectory);
+        $source = $dictionaryDirectory.'/'.self::DICTIONARY_FILE_NAME;
 
-        $this->fastSet = new FastSet($cacheDirectory);
-
-        try {
-            $this->fastSet->initialize();
-        } catch (\Throwable) {
-            $this->fastSet->build($dictionaryDirectory.'/'.self::DICTIONARY_FILE_NAME);
-            $this->fastSet->initialize();
-        }
+        $this->fastSet = FastSet::fromSource($source, $cacheDirectories);
     }
 
     public function has(string $term): bool
     {
         return $this->fastSet->has($term);
-    }
-
-    private function createCacheDirectory(string $cacheDirectory): void
-    {
-        if (is_dir($cacheDirectory)) {
-            return;
-        }
-
-        // @phpstan-ignore filesystemcall.unsafe (Avoid requiring Symfony Filesystem for one operation.)
-        if (!@mkdir($cacheDirectory, 0777, true) && !is_dir($cacheDirectory)) {
-            throw new \RuntimeException(\sprintf('Cannot create FastSet cache directory "%s".', $cacheDirectory));
-        }
     }
 }
